@@ -63,7 +63,8 @@ void Renderer::render(const Scene &scene, const Camera &camera, int width, int h
     glm::mat4 projection = glm::perspective(glm::radians(camera.fov),
                                             float(width) / height, .1f, 100.f);
     surface.use();
-    surface.set("viewProjection", projection * camera.view());
+    const glm::mat4 viewProjection = projection * camera.view();
+    surface.set("viewProjection", viewProjection);
     surface.set("lightVP", lightVP);
     surface.set("cameraPosition", camera.position);
     surface.set("sunDirection", sun);
@@ -73,6 +74,7 @@ void Renderer::render(const Scene &scene, const Camera &camera, int width, int h
     glBindTextureUnit(5, shadowDepth);
     for (const auto &object : scene.objects) {
         const auto &m = object.material;
+        surface.set("isGround", int(object.isGround));
         surface.set("model", object.transform);
         surface.set("baseColor", m.color);
         surface.set("metallic", m.metallic);
@@ -85,6 +87,24 @@ void Renderer::render(const Scene &scene, const Camera &camera, int width, int h
             glBindTextureUnit(i, textures[i] ? textures[i]->id : 0);
         }
         object.mesh->draw();
+    }
+
+    // Depth from the shaded model hides the interior of the expanded back faces.
+    if (s.shadingMode == 1) {
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT);
+        glDepthMask(GL_FALSE);
+        outline.use();
+        outline.set("viewProjection", viewProjection);
+        outline.set("viewport", glm::vec2(width, height));
+        for (const auto &object : scene.objects) {
+            if (object.isGround) continue;
+            outline.set("model", object.transform);
+            object.mesh->draw();
+        }
+        glDepthMask(GL_TRUE);
+        glCullFace(GL_BACK);
+        glDisable(GL_CULL_FACE);
     }
 }
 } // namespace lab

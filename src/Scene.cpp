@@ -127,6 +127,7 @@ void Scene::load(const std::string &path) {
     for (auto &o : result)
         o.transform = model;
     Object floor;
+    floor.isGround = true;
     floor.mesh = Mesh::cube();
     floor.transform = glm::scale(glm::translate(glm::mat4(1), {0, -.3f, 0}), {10, .3f, 10});
     floor.material.color = {.2f, .25f, .3f, 1};

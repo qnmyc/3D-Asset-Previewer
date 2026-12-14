@@ -10,10 +10,11 @@ struct Settings {
     glm::vec3 sunColor{3, 2.8f, 2.5f};
 };
 
-// Two passes: depth from the light, then shaded geometry from the camera.
+// Shadow depth, shaded geometry, and a black outline for NPR only.
 class Renderer {
     Shader surface{"surface.vert", "surface.frag"};
     Shader shadowShader{"shadow.vert", "shadow.frag"};
+    Shader outline{"outline.vert", "outline.frag"};
     GLuint shadowFBO = 0, shadowDepth = 0;
     static constexpr int shadowSize = 2048;
 

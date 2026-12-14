@@ -1,24 +1,29 @@
 #include "Graphics.h"
 #include <cmath>
+#include <stdexcept>
+#ifdef RASTER_PORTABLE
+#include "EmbeddedShaders.h"
+#else
 #include <fstream>
 #include <sstream>
-#include <stdexcept>
+#endif
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_WINDOWS_UTF8
 #include <stb_image.h>
 
 namespace lab {
-std::string shaderPath(const std::string &name) {
-    return std::string(RASTER_ROOT) + "/shaders/" + name;
-}
 static GLuint compile(GLenum type, const std::string &file) {
-    std::ifstream input(shaderPath(file));
+#ifdef RASTER_PORTABLE
+    const char *ptr = embeddedShader(file);
+#else
+    std::ifstream input(std::string(RASTER_ROOT) + "/shaders/" + file);
     if (!input)
         throw std::runtime_error("Cannot open shader: " + file);
     std::stringstream stream;
     stream << input.rdbuf();
     std::string code = stream.str();
     const char *ptr = code.c_str();
+#endif
     GLuint s = glCreateShader(type);
     glShaderSource(s, 1, &ptr, nullptr);
     glCompileShader(s);

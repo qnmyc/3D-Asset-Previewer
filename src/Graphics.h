@@ -7,7 +7,6 @@
 #include <vector>
 
 namespace lab {
-std::string shaderPath(const std::string &name);
 class Shader {
   public:
     GLuint id = 0;

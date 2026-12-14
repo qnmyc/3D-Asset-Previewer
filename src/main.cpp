@@ -1,5 +1,9 @@
 #include "Renderer.h"
 #include "FileDialog.h"
+#ifdef RASTER_PORTABLE
+#include <windows.h>
+#include "Notices.h"
+#endif
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <filesystem>
@@ -38,11 +42,20 @@ int main(int argc, char **argv) {
     int frames = 0, width = 1280, height = 800;
     float lightScale = 1;
     std::string capture;
-    std::string model = std::string(REFERENCE_ROOT) +
+    std::string model;
+#ifndef RASTER_PORTABLE
+    model = std::string(REFERENCE_ROOT) +
         "/lightdigitalhuman/app/src/main/assets/testmodel/DamagedHelmet/DamagedHelmet.glb";
+#endif
     try {
         for (int i = 1; i < argc; ++i) {
             std::string arg = argv[i];
+#ifdef RASTER_PORTABLE
+            if (arg == "--licenses") {
+                std::cout << notices;
+                return 0;
+            }
+#endif
             auto value = [&]() {
                 if (i + 1 >= argc) throw std::runtime_error("Missing value for " + arg);
                 return std::string(argv[++i]);
@@ -58,6 +71,16 @@ int main(int argc, char **argv) {
             else if (arg == "--light-scale") lightScale = std::stof(value());
             else throw std::runtime_error("Unknown argument: " + arg);
         }
+#ifdef RASTER_PORTABLE
+        if (model.empty()) {
+            wchar_t exe[32768];
+            DWORD length = GetModuleFileNameW(nullptr, exe, DWORD(std::size(exe)));
+            if (!length || length >= std::size(exe)) throw std::runtime_error("Cannot locate executable");
+            auto path = (std::filesystem::path(exe).parent_path() /
+                         "Assets/DamagedHelmet/DamagedHelmet.glb").u8string();
+            model.assign(path.begin(), path.end());
+        }
+#endif
         if (width < 64 || height < 64 || width > 4096 || height > 4096 || frames < 0)
             throw std::runtime_error("Size must be 64..4096 and frames must be nonnegative");
         if (!(lightScale >= 0 && lightScale <= 5))

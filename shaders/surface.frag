@@ -13,7 +13,7 @@ uniform vec4 baseColor;
 uniform vec3 emissive, cameraPosition, sunDirection, sunColor;
 uniform float metallic, roughness;
 uniform int hasBase, hasNormal, hasMetalRough, hasAO, hasEmission;
-uniform int shadingMode, enableShadow;
+uniform int shadingMode, enableShadow, isGround;
 uniform mat4 lightVP;
 const float PI = 3.14159265359;
 
@@ -53,7 +53,7 @@ void main() {
     vec3 base = baseColor.rgb * (hasBase != 0 ? texture(baseMap, uv).rgb : vec3(1));
     vec3 n = normalize(worldNormal);
     if (!gl_FrontFacing) n = -n;
-    if (hasNormal != 0) {
+    if (shadingMode == 0 && hasNormal != 0) {
         vec3 t = worldTangent - n * dot(n, worldTangent);
         if (dot(t, t) > .00001) {
             t = normalize(t);
@@ -72,18 +72,17 @@ void main() {
     vec3 color;
     if (shadingMode == 0) {
         color = pbr(n, v, sunDirection, base, metal, rough) * sunColor * lit;
+        color += base * .04 * ao + emission;
     } else {
-        // Basic NPR: three diffuse bands and a small, hard-edged highlight.
-        float diffuse = max(dot(n, sunDirection), 0.0) * lit;
-        float band = diffuse < .25 ? 0.0 : (diffuse < .65 ? .5 : 1.0);
-        vec3 shade = mix(vec3(.22, .28, .42), vec3(1), band);
+        // Cast shadows and backlighting share one flat shadow tone.
+        float bright = step(.18, dot(n, sunDirection)) * step(.5, lit);
+        float shade = mix(.32, 1.0, bright);
         vec3 h = v + sunDirection;
         h *= inversesqrt(max(dot(h, h), .00001));
-        float highlight = step(.95, dot(n, h)) * step(.001, diffuse) * lit;
-        color = (base * shade + vec3(.35 * highlight)) * sunColor / PI;
+        float highlight = isGround != 0 ? 0.0 : bright * step(.975, dot(n, h));
+        color = (base * shade + vec3(.42 * highlight)) * sunColor / PI;
+        color += base * .04 + emission;
     }
-    // Small constant ambient term; authored AO affects this only. No SSAO or IBL.
-    color += base * .04 * ao + emission;
     // Fixed display conversion in this shader; no post-processing passes.
     color = max(color, vec3(0));
     color = color / (vec3(1) + color);

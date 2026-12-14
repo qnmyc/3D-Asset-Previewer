@@ -13,27 +13,36 @@ endif()
 if(NOT MSVC)
   message(FATAL_ERROR "The bundled reference libraries require Windows MSVC x64.")
 endif()
-set(CMAKE_CONFIGURATION_TYPES Debug CACHE STRING "Bundled Assimp is Debug only" FORCE)
-if(CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+option(RASTER_PORTABLE "Build a standalone Release executable" OFF)
+if(RASTER_PORTABLE)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+else()
+  set(CMAKE_CONFIGURATION_TYPES Debug CACHE STRING "Bundled Assimp is Debug only" FORCE)
+endif()
+if(NOT RASTER_PORTABLE AND CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
   message(FATAL_ERROR "Use Debug with the bundled Assimp library.")
 endif()
 set(REF "${CMAKE_CURRENT_SOURCE_DIR}/../LearnOpenGL/Dependence")
 add_executable(RasterLab src/main.cpp src/FileDialog.cpp src/Graphics.cpp src/Scene.cpp src/Renderer.cpp)
+set(SHADERS shaders/surface.vert shaders/surface.frag shaders/shadow.vert shaders/shadow.frag
+  shaders/outline.vert shaders/outline.frag)
 target_sources(RasterLab PRIVATE
-  src/FileDialog.h src/Graphics.h src/Scene.h src/Renderer.h
-  shaders/surface.vert shaders/surface.frag shaders/shadow.vert shaders/shadow.frag)
-set_source_files_properties(shaders/surface.vert shaders/surface.frag
-  shaders/shadow.vert shaders/shadow.frag PROPERTIES HEADER_FILE_ONLY TRUE)
-source_group("Shaders" FILES shaders/surface.vert shaders/surface.frag
-  shaders/shadow.vert shaders/shadow.frag)
+  src/FileDialog.h src/Graphics.h src/Scene.h src/Renderer.h ${SHADERS})
+set_source_files_properties(${SHADERS} PROPERTIES HEADER_FILE_ONLY TRUE)
+source_group("Shaders" FILES ${SHADERS})
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT RasterLab)
-target_include_directories(RasterLab PRIVATE src "${REF}/GLFW/include" "${REF}/GLEW/include"
-  "${REF}/glm" "${REF}/assimp/include" "${REF}/stbimage")
-target_compile_definitions(RasterLab PRIVATE GLEW_STATIC GLFW_INCLUDE_NONE NOMINMAX
-  RASTER_ROOT="${CMAKE_CURRENT_SOURCE_DIR}" REFERENCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_include_directories(RasterLab PRIVATE src "${REF}/GLEW/include" "${REF}/glm" "${REF}/stbimage")
+target_compile_definitions(RasterLab PRIVATE GLEW_STATIC GLFW_INCLUDE_NONE NOMINMAX)
 target_compile_options(RasterLab PRIVATE /utf-8 /W4 /permissive- /wd4100 /wd4244 /wd4267)
-target_link_libraries(RasterLab PRIVATE "${REF}/GLFW/glfw3.lib" "${REF}/GLEW/glew32s.lib"
-  "${REF}/assimp/assimp-vc143-mtd.lib" opengl32 user32 gdi32 shell32 comdlg32)
-add_custom_command(TARGET RasterLab POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
-  "${REF}/assimp/assimp-vc143-mtd.dll" "$<TARGET_FILE_DIR:RasterLab>")
+target_link_libraries(RasterLab PRIVATE "${REF}/GLEW/glew32s.lib" opengl32 user32 gdi32 shell32 comdlg32)
+if(RASTER_PORTABLE)
+  include(cmake/Portable.cmake)
+else()
+  target_include_directories(RasterLab PRIVATE "${REF}/GLFW/include" "${REF}/assimp/include")
+  target_compile_definitions(RasterLab PRIVATE RASTER_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
+    REFERENCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+  target_link_libraries(RasterLab PRIVATE "${REF}/GLFW/glfw3.lib" "${REF}/assimp/assimp-vc143-mtd.lib")
+  add_custom_command(TARGET RasterLab POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${REF}/assimp/assimp-vc143-mtd.dll" "$<TARGET_FILE_DIR:RasterLab>")
+endif()
 set_property(TARGET RasterLab PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")

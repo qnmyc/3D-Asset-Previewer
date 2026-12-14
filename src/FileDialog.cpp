@@ -13,7 +13,7 @@ std::string chooseModelFile(GLFWwindow *window) {
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = glfwGetWin32Window(window);
     dialog.lpstrTitle = L"打开模型";
-    dialog.lpstrFilter = L"模型文件 (*.obj;*.gltf;*.glb)\0*.obj;*.gltf;*.glb\0所有文件 (*.*)\0*.*\0";
+    dialog.lpstrFilter = L"模型文件 (*.obj;*.gltf;*.glb;*.fbx;*.vrm)\0*.obj;*.gltf;*.glb;*.fbx;*.vrm\0所有文件 (*.*)\0*.*\0";
     dialog.lpstrFile = path;
     dialog.nMaxFile = static_cast<DWORD>(std::size(path));
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;

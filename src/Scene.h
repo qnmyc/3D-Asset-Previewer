@@ -13,6 +13,7 @@ struct Object {
     std::shared_ptr<Mesh> mesh;
     Material material;
     glm::mat4 transform{1};
+    bool isGround = false;
 };
 struct Camera {
     glm::vec3 position{9, 6, 12};

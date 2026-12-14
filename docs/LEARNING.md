@@ -26,12 +26,12 @@ GLFW 负责窗口与输入，OpenGL 负责绘图，GLEW 帮你调用 OpenGL 函�
 ## 第三步：材质与光照
 
 读 `surface.frag` 的 main。先理解基础颜色和法线，再看方向光。
-按 1/2 比较 PBR 和 NPR。PBR 使用文件自带的 metallic/roughness；NPR 使用三档明暗和简单高光。
+按 1/2 比较 PBR 和 NPR。PBR 使用文件自带的 metallic/roughness；NPR 使用两档平涂、硬边高光和黑色描边。描边宽度由 outline.vert 中的 widthPixels 控制。
 不要把显示转换、材质 AO 贴图和屏幕空间后处理混为一谈：这里没有 SSAO、TAA 或 Bloom。
 
 ## 第四步：投影
 
-读 `Renderer.cpp` 的两个 pass 和 `surface.frag` 的 visibility。
+读 `Renderer.cpp` 的阴影和前向光照 pass 和 `surface.frag` 的 visibility。
 
 1. 从灯光方向绘制一次，只保存最近深度。
 2. 正常绘制时，把当前点变换到灯光坐标，比较深度。

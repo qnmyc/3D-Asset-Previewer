@@ -1,16 +1,16 @@
-# 3D资产预览器 / 3D Asset Previewer
+# 3D资产预览
 
 > GitHub repository: 3D-Asset-Previewer. Internal CMake target: RasterLab.
 >
 > Build dependencies: clone https://github.com/DailySleepy/LearnOpenGL.git into a sibling folder named LearnOpenGL. For the default sample model and full verification, clone https://github.com/elijahjing/lightdigitalhuman.git into a sibling folder named lightdigitalhuman. Then run scripts/build.ps1 from this repository. You can load your own model with --model <path>. Windows x64, MSVC, CMake/Ninja and OpenGL 4.6 are required.
 
-保留 GLFW + OpenGL，将渲染流程缩减为两个 pass：**从灯光看场景生成阴影深度图，再从相机看场景绘制模型**。
+使用 GLFW + OpenGL，先生成阴影深度图，再从相机绘制模型。NPR 模式额外绘制黑色轮廓。
 
 ## 保留的功能
 
 - GLFW 窗口、鼠标键盘输入；初始化和主循环直接写在 `src/main.cpp`。
 - 基础 PBR：金属度/粗糙度工作流，GGX + Smith + Schlick，方向光直接光照。
-- 基础 NPR：三档卡通明暗和简单高光，可与 PBR 切换。
+- 基础 NPR：两档赛璐珞平涂、硬边高光和黑色描边，可与 PBR 切换。
 - Assimp 导入静态 OBJ / glTF / GLB；读取文件中的材质参数和引用的贴图。
 - glTF 基础颜色、法线、金属度/粗糙度组合纹理、AO、自发光；OBJ 的漫反射颜色/贴图等可识别属性。OBJ/MTL 不等同于完整 glTF PBR 材质。
 - 基础自由相机；一盏可调方向光。
@@ -19,9 +19,17 @@
 
 已移除：ImGui 面板、材质球实验室、多点光/Clustered、延迟渲染/G-buffer、HDR 环境/IBL、SSAO、TAA、Bloom、屏幕空间描边、PCSS、调试视图和 GPU 计时。没有后处理 pass；片元 Shader 中保留固定的 Reinhard 映射和线性到 sRGB 转换，保证光照能正确显示。
 
-NPR 使用导入的基础颜色、法线等数据，不自动解释 VRM/MToon 特殊材质。当前只处理静态不透明模型；透明/裁剪、骨骼动画和完整 glTF 扩展不在范围内。没有 IBL，因此金属不会出现环境反射；这与原版外观不同。
+NPR 使用基础色、顶点法线和自发光，忽略法线贴图与 AO，不自动解释 VRM/MToon 特殊材质。当前只处理静态不透明模型；透明/裁剪、骨骼动画和完整 glTF 扩展不在范围内。没有 IBL，因此金属不会出现环境反射；这与原版外观不同。
 
-## 构建与运行
+## 便携版
+
+复制整个 `portable` 文件夹即可在支持 OpenGL 4.6 的 Windows x64 电脑上运行。双击 `RasterLab.exe` 默认打开旁边的 `Assets/DamagedHelmet/DamagedHelmet.glb`。按 Ctrl+O 或拖入模型切换资产。移动 OBJ 或 glTF 时保留配套材质、缓冲文件和贴图的相对路径。
+
+从工作区运行 `.\RasterLab\scripts\build.ps1 -Portable` 生成 Release 便携版。首次构建通过 CMake 下载并校验 GLFW 3.4 和 Assimp 5.4.3，或使用放在 `build` 下的同版本源码包。Shader 内嵌，改动后需重新构建。运行 `RasterLab.exe --licenses` 可查看依赖声明。
+
+打包脚本从相邻的 lightdigitalhuman、LearnOpenGL 和可选的 NormalRT 复制样例，不覆盖已有资产。跳过需要 Draco 的两个场景以及 nanosuit 的 Blender 工程，保留其 OBJ 版本。
+
+## 开发版构建与运行
 
 Visual Studio 2026 用户可以直接打开 `build/vs/RasterLab.slnx`，选择 **Debug / x64**，按 **F5** 调试。默认启动项目为 RasterLab；源码、头文件和 Shader 均已加入解决方案。这个入口与下方 Ninja 构建使用同一份源码，VS 输出程序位于 `build/vs/Debug/RasterLab.exe`。
 
@@ -74,7 +82,7 @@ Windows x64、MSVC、Windows SDK、CMake/Ninja，以及支持 OpenGL 4.6 的显�
 5. `src/Scene.cpp`：模型和材质导入。
 6. `src/Graphics.cpp`：Shader、纹理、网格的 OpenGL 资源管理。
 
-更详细的入门顺序见 [学习路线](docs/LEARNING.md)，两遍绘制流程见 [架构说明](docs/ARCHITECTURE.md)。
+更详细的入门顺序见 [学习路线](docs/LEARNING.md)，绘制流程见 [架构说明](docs/ARCHITECTURE.md)。
 
 ## 验证
 
